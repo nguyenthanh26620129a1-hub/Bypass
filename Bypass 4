@@ -1,0 +1,19 @@
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: |
+          git clone https://github.com/MeteorDevelopment/meteor-addon-template t
+          cd t && git checkout a1d9cc1
+          rm -rf src/main && unzip ../xraybypass-src.zip
+          f=src/main/java/meish/xraybypass/modules/XrayOres.java
+          sed -i 's#if (chunk == null || chunk.isEmpty()) return;#if (!mc.world.getChunkManager().isChunkLoaded(cp.x, cp.z)) return;#' $f
+          sed -i 's#pkt.getBlockState()#pkt.getState()#' $f
+          sed -i 's#).add(pos);#).add(pos.toImmutable());#' $f
+          chmod +x gradlew && ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with: { name: jar, path: t/build/libs/*.jar }
